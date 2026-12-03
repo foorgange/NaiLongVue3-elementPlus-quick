@@ -14,6 +14,10 @@ const routes = [
     path: '/dragon-types',
     name: 'DragonTypes',
     component: () => import('../views/DragonTypes.vue')
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/dragons'
   }
 ]
 

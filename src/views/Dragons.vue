@@ -14,9 +14,8 @@
           v-model="searchQuery"
           placeholder="请输入奶龙名称或编号"
           class="search-input"
-          @input="handleSearch"
         />
-        <el-select v-model="selectedType" placeholder="选择类型" @change="handleTypeChange">
+        <el-select v-model="selectedType" placeholder="选择类型">
           <el-option
             v-for="type in dragonTypes"
             :key="type.id"
@@ -24,7 +23,7 @@
             :value="type.typeName"
           />
         </el-select>
-        <el-select v-model="selectedStatus" placeholder="选择状态" @change="handleStatusChange">
+        <el-select v-model="selectedStatus" placeholder="选择状态">
           <el-option label="健康" value="健康" />
           <el-option label="生病" value="生病" />
           <el-option label="休息" value="休息" />
@@ -32,7 +31,7 @@
       </div>
 
       <!-- 表格区域 -->
-      <el-table :data="dragons" style="width: 100%" v-loading="loading">
+      <el-table :data="filteredDragons" style="width: 100%" v-loading="loading">
         <el-table-column prop="dragonNumber" label="编号" width="120" />
         <el-table-column prop="name" label="名称" width="120" />
         <el-table-column prop="type" label="类型" width="120" />
@@ -100,7 +99,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSubmit">确定</el-button>
+          <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -108,18 +107,20 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { dragonApi, dragonTypeApi } from '../api/dragon'
 
-const dragons = ref([])
+const allDragons = ref([])
 const dragonTypes = ref([])
 const loading = ref(false)
+const submitting = ref(false)
 const dialogVisible = ref(false)
 const dialogType = ref('add')
 const searchQuery = ref('')
 const selectedType = ref('')
 const selectedStatus = ref('')
+let fetchRequestId = 0
 
 const form = ref({
   name: '',
@@ -132,18 +133,34 @@ const form = ref({
   description: ''
 })
 
+const filteredDragons = computed(() => {
+  const keyword = searchQuery.value.trim().toLowerCase()
+
+  return allDragons.value.filter(dragon => {
+    const matchesKeyword = !keyword || [dragon.name, dragon.dragonNumber]
+      .some(value => String(value ?? '').toLowerCase().includes(keyword))
+    const matchesType = !selectedType.value || dragon.type === selectedType.value
+    const matchesStatus = !selectedStatus.value || dragon.status === selectedStatus.value
+
+    return matchesKeyword && matchesType && matchesStatus
+  })
+})
+
 // 获取所有奶龙
 const fetchDragons = async () => {
+  const requestId = ++fetchRequestId
   loading.value = true
   try {
     const res = await dragonApi.getAllDragons()
-    if (res.data.code === 1) {
-      dragons.value = res.data.data
+    if (requestId === fetchRequestId) {
+      allDragons.value = res.data.data ?? []
     }
-  } catch (error) {
-    ElMessage.error('获取奶龙列表失败')
+  } catch {
+    // 错误已由响应拦截器统一提示
   } finally {
-    loading.value = false
+    if (requestId === fetchRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -151,11 +168,9 @@ const fetchDragons = async () => {
 const fetchDragonTypes = async () => {
   try {
     const res = await dragonTypeApi.getAllTypes()
-    if (res.data.code === 1) {
-      dragonTypes.value = res.data.data
-    }
-  } catch (error) {
-    ElMessage.error('获取奶龙类型列表失败')
+    dragonTypes.value = res.data.data ?? []
+  } catch {
+    // 错误已由响应拦截器统一提示
   }
 }
 
@@ -183,81 +198,45 @@ const handleEdit = (row) => {
 }
 
 // 删除奶龙
-const handleDelete = (row) => {
-  ElMessageBox.confirm('确定要删除这条奶龙记录吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    try {
-      const res = await dragonApi.deleteDragon(row.id)
-      if (res.data.code === 1) {
-        ElMessage.success('删除成功')
-        fetchDragons()
-      }
-    } catch (error) {
-      ElMessage.error('删除失败')
-    }
-  })
+const handleDelete = async (row) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这条奶龙记录吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+
+  try {
+    await dragonApi.deleteDragon(row.id)
+    ElMessage.success('删除成功')
+    fetchDragons()
+  } catch {
+    // 错误已由响应拦截器统一提示
+  }
 }
 
 // 提交表单
 const handleSubmit = async () => {
+  if (submitting.value) return
+
+  submitting.value = true
   try {
     if (dialogType.value === 'add') {
-      const res = await dragonApi.addDragon(form.value)
-      if (res.data.code === 1) {
-        ElMessage.success('添加成功')
-        dialogVisible.value = false
-        fetchDragons()
-      }
+      await dragonApi.addDragon(form.value)
+      ElMessage.success('添加成功')
     } else {
-      const res = await dragonApi.updateDragon(form.value)
-      if (res.data.code === 1) {
-        ElMessage.success('更新成功')
-        dialogVisible.value = false
-        fetchDragons()
-      }
+      await dragonApi.updateDragon(form.value)
+      ElMessage.success('更新成功')
     }
-  } catch (error) {
-    ElMessage.error(dialogType.value === 'add' ? '添加失败' : '更新失败')
-  }
-}
-
-// 搜索
-const handleSearch = () => {
-  // 实现搜索逻辑
-}
-
-// 按类型筛选
-const handleTypeChange = async () => {
-  if (selectedType.value) {
-    try {
-      const res = await dragonApi.getDragonsByType(selectedType.value)
-      if (res.data.code === 1) {
-        dragons.value = res.data.data
-      }
-    } catch (error) {
-      ElMessage.error('获取奶龙列表失败')
-    }
-  } else {
+    dialogVisible.value = false
     fetchDragons()
-  }
-}
-
-// 按状态筛选
-const handleStatusChange = async () => {
-  if (selectedStatus.value) {
-    try {
-      const res = await dragonApi.getDragonsByStatus(selectedStatus.value)
-      if (res.data.code === 1) {
-        dragons.value = res.data.data
-      }
-    } catch (error) {
-      ElMessage.error('获取奶龙列表失败')
-    }
-  } else {
-    fetchDragons()
+  } catch {
+    // 错误已由响应拦截器统一提示
+  } finally {
+    submitting.value = false
   }
 }
 

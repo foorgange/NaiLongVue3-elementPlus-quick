@@ -68,7 +68,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="handleSubmit">确定</el-button>
+          <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -82,9 +82,11 @@ import { dragonTypeApi } from '../api/dragon'
 
 const dragonTypes = ref([])
 const loading = ref(false)
+const submitting = ref(false)
 const dialogVisible = ref(false)
 const dialogType = ref('add')
 const searchQuery = ref('')
+let fetchRequestId = 0
 
 const form = ref({
   typeName: '',
@@ -97,16 +99,19 @@ const form = ref({
 
 // 获取所有奶龙类型
 const fetchDragonTypes = async () => {
+  const requestId = ++fetchRequestId
   loading.value = true
   try {
     const res = await dragonTypeApi.getAllTypes()
-    if (res.data.code === 1) {
-      dragonTypes.value = res.data.data
+    if (requestId === fetchRequestId) {
+      dragonTypes.value = res.data.data ?? []
     }
-  } catch (error) {
-    ElMessage.error('获取奶龙类型列表失败')
+  } catch {
+    // 错误已由响应拦截器统一提示
   } finally {
-    loading.value = false
+    if (requestId === fetchRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -132,60 +137,67 @@ const handleEdit = (row) => {
 }
 
 // 删除奶龙类型
-const handleDelete = (row) => {
-  ElMessageBox.confirm('确定要删除这个奶龙类型吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(async () => {
-    try {
-      const res = await dragonTypeApi.deleteType(row.id)
-      if (res.data.code === 1) {
-        ElMessage.success('删除成功')
-        fetchDragonTypes()
-      }
-    } catch (error) {
-      ElMessage.error('删除失败')
-    }
-  })
+const handleDelete = async (row) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这个奶龙类型吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+
+  try {
+    await dragonTypeApi.deleteType(row.id)
+    ElMessage.success('删除成功')
+    fetchDragonTypes()
+  } catch {
+    // 错误已由响应拦截器统一提示
+  }
 }
 
 // 提交表单
 const handleSubmit = async () => {
+  if (submitting.value) return
+
+  submitting.value = true
   try {
     if (dialogType.value === 'add') {
-      const res = await dragonTypeApi.addType(form.value)
-      if (res.data.code === 1) {
-        ElMessage.success('添加成功')
-        dialogVisible.value = false
-        fetchDragonTypes()
-      }
+      await dragonTypeApi.addType(form.value)
+      ElMessage.success('添加成功')
     } else {
-      const res = await dragonTypeApi.updateType(form.value)
-      if (res.data.code === 1) {
-        ElMessage.success('更新成功')
-        dialogVisible.value = false
-        fetchDragonTypes()
-      }
+      await dragonTypeApi.updateType(form.value)
+      ElMessage.success('更新成功')
     }
-  } catch (error) {
-    ElMessage.error(dialogType.value === 'add' ? '添加失败' : '更新失败')
+    dialogVisible.value = false
+    fetchDragonTypes()
+  } catch {
+    // 错误已由响应拦截器统一提示
+  } finally {
+    submitting.value = false
   }
 }
 
 // 搜索
 const handleSearch = async () => {
-  if (searchQuery.value) {
-    try {
-      const res = await dragonTypeApi.getTypeByName(searchQuery.value)
-      if (res.data.code === 1) {
-        dragonTypes.value = res.data.data
-      }
-    } catch (error) {
-      ElMessage.error('搜索失败')
+  const requestId = ++fetchRequestId
+  const keyword = searchQuery.value.trim()
+  loading.value = true
+
+  try {
+    const res = keyword
+      ? await dragonTypeApi.getTypeByName(keyword)
+      : await dragonTypeApi.getAllTypes()
+    if (requestId === fetchRequestId) {
+      dragonTypes.value = res.data.data ?? []
     }
-  } else {
-    fetchDragonTypes()
+  } catch {
+    // 错误已由响应拦截器统一提示
+  } finally {
+    if (requestId === fetchRequestId) {
+      loading.value = false
+    }
   }
 }
 
