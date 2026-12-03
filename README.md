@@ -1,83 +1,107 @@
-# 奶龙管理系统 Demo - Vite 前端模板
+<h1 align="center">NaiLongVue3-elementPlus-quick</h1>
 
-基于 Vue 3 + Vite 构建的奶龙管理系统前端 Demo，集成 Element Plus 组件库、Vue Router 路由管理和 Axios 网络请求，专注于奶龙及奶龙类型的管理功能，提供快速搭建单页应用的基础框架。
+<p align="center">基于 Vue 3、Vite 和 Element Plus 的奶龙管理前端 Demo，包含奶龙与类型管理页面以及 Axios 接口封装。</p>
+
+<p align="center">
+  <a href="package.json"><img src="https://img.shields.io/badge/version-0.0.0-2563eb?style=flat-square&amp;labelColor=555" alt="Version: 0.0.0"></a>
+  <a href="package-lock.json"><img src="https://img.shields.io/badge/Vue-3.5.13-4FC08D?style=flat-square&amp;logo=vuedotjs&amp;logoColor=white" alt="Vue 3.5.13"></a>
+  <a href="package-lock.json"><img src="https://img.shields.io/badge/Vite-5.4.18-646CFF?style=flat-square&amp;logo=vite&amp;logoColor=white" alt="Vite 5.4.18"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/Element%20Plus-2.9.9-409EFF?style=flat-square&amp;logo=element&amp;logoColor=white" alt="Element Plus 2.9.9"></a>
+  <a href="#当前限制"><img src="https://img.shields.io/badge/Frontend-Demo-64748b?style=flat-square&amp;labelColor=555" alt="Frontend demo"></a>
+</p>
+
+<p align="center">
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#接口说明">接口说明</a> ·
+  <a href="#项目结构">项目结构</a> ·
+  <a href="#当前限制">当前限制</a>
+</p>
+
+> [!NOTE]
+> 本仓库是前端学习 Demo，未包含后端服务，也未提供自动化测试。页面可以单独启动，但数据读写依赖兼容项目接口规范的后端。
 
 ## 核心功能
 
-- **奶龙管理**：支持奶龙信息的增删改查，可按类型、状态筛选，包含编号、名称、颜色等信息管理
-- **奶龙类型管理**：维护奶龙类型数据，记录类型特征、饲养要求、栖息地等详细属性
-- **基础框架**：基于 Vue 3 `<script setup>` 语法简化开发，配合 Element Plus 提供直观 UI 交互
+| 能力 | 说明 |
+|---|---|
+| 奶龙管理 | 列表展示、新增、编辑、删除，并支持按类型和状态筛选 |
+| 类型管理 | 类型列表、新增、编辑、删除和按名称查询 |
+| 表单交互 | 使用 Element Plus 表格、对话框、消息提示和加载状态 |
+| 请求封装 | 基于 Axios 统一配置 `/api` 基础路径、超时时间和拦截器 |
+| 路由框架 | 使用 Vue Router 管理奶龙与类型两个页面 |
 
 ## 技术栈
 
-- **核心框架**：Vue 3.5.13
-- **构建工具**：Vite 5.1.4（快速热更新与构建）
-- **UI 组件**：Element Plus 2.9.9
-- **路由管理**：Vue Router 4.2.5
-- **网络请求**：Axios 1.6.7（封装请求/响应拦截器）
+| 技术 | 锁定版本 |
+|---|---|
+| Vue | 3.5.13 |
+| Vite | 5.4.18 |
+| Element Plus | 2.9.9 |
+| Vue Router | 4.5.1 |
+| Axios | 1.9.0 |
+
+版本信息来自 `package-lock.json`。
 
 ## 快速开始
 
 ### 环境要求
 
-- Node.js v18.0.0+
-- npm v8.0.0+
+- Node.js 18 或更高版本
+- npm 8 或更高版本
 
 ### 安装与运行
 
 ```bash
-# 安装依赖
+git clone https://github.com/foorgange/NaiLongVue3-elementPlus-quick.git
+cd NaiLongVue3-elementPlus-quick
+
 npm install
-
-# 启动开发环境（默认地址：http://localhost:5173）
 npm run dev
-
-# 构建生产版本
-npm run build
-
-# 预览生产版本
-npm run preview
 ```
 
-## 项目结构
+开发服务器默认地址为 `http://localhost:5173`。
 
-```plaintext
-vite-nailong/
-├── src/
-│   ├── api/                 # 接口封装（奶龙相关接口）
-│   ├── assets/              # 静态资源（图片、样式等）
-│   ├── components/          # 自定义组件
-│   ├── router/              # 路由配置
-│   ├── views/               # 页面组件（奶龙管理、类型管理）
-│   ├── App.vue              # 根组件
-│   └── main.js              # 入口文件
-├── dist/                    # 构建后生产文件
-└── vite.config.js           # Vite 配置
-```
+### 可用脚本
+
+| 命令 | 说明 |
+|---|---|
+| `npm run dev` | 启动开发服务器 |
+| `npm run build` | 构建生产文件到 `dist/` |
+| `npm run preview` | 预览生产构建 |
 
 ## 接口说明
 
-系统封装了奶龙管理相关核心接口，包括：
+接口封装位于 `src/api/dragon.js`，请求基础路径为 `/api`。开发环境通过 `vite.config.js` 将 `/api` 代理到 `http://localhost:9090`，并移除路径中的 `/api` 前缀。
 
-- 奶龙信息：获取列表、新增、编辑、删除、按类型 / 状态查询
-- 奶龙类型：获取类型列表、维护类型详情（特征、饲养要求等）
+| 模块 | 接口 |
+|---|---|
+| 奶龙 | 列表、详情、新增、更新、删除、按类型查询、按状态查询 |
+| 奶龙类型 | 列表、详情、新增、更新、删除、按名称查询 |
 
-详细接口文档可参考项目内 jiekou.md 文件。
+完整路径与示例响应见 [jiekou.md](jiekou.md)。
 
-## 开发指南
+## 项目结构
 
-- **组件开发**：推荐使用 Vue 3 `<script setup>` 语法，简化组件代码
-- **路由配置**：在 `src/router` 目录定义页面路由，支持单页应用跳转
-- **网络请求**：通过封装的 Axios 实例发送请求，包含错误处理与状态提示
+```text
+NaiLongVue3-elementPlus-quick/
+├── src/
+│   ├── api/                 # Axios 接口封装
+│   ├── assets/              # 图片与图标资源
+│   ├── components/          # 自定义组件
+│   ├── router/              # 路由配置
+│   ├── views/               # 奶龙与类型管理页面
+│   ├── App.vue              # 根组件
+│   └── main.js              # 入口文件
+├── public/                  # 静态公共资源
+├── jiekou.md                # 接口文档
+├── package.json
+├── package-lock.json
+└── vite.config.js
+```
 
-## 部署说明
+## 当前限制
 
-1. 执行 `npm run build` 生成生产文件（输出至 `dist` 目录）
-2. 将 `dist` 目录文件部署至 Web 服务器
-3. 配置服务器路由指向 index.html 以支持单页应用路由
-
-## 常见问题
-
-- 开发服务器启动失败：检查端口占用或依赖安装问题
-- 接口请求错误：确认后端服务是否启动，可在 src/api/dragon.js 调整基础路径
-- 依赖安装问题：尝试清除 npm 缓存或切换镜像源
+- 本仓库不包含后端实现，数据操作需要额外启动兼容 `jiekou.md` 的服务。
+- 奶龙列表的名称搜索框已预留，但当前搜索逻辑尚未实现；类型和状态筛选通过接口请求完成。
+- `src/App.vue` 引用了 `src/assets/abc/background.jpg`，当前仓库未包含该文件，背景图可能无法显示。
+- 仓库未提供自动化测试，也未提供 `LICENSE` 文件。
